@@ -1,20 +1,33 @@
 /* ============================================================
    AGULHAS NEGRAS — SQUAD ITU
-   app.js — Ponto de entrada: inicializa todos os módulos
-             e controla a navegação entre páginas.
+   app.js — Inicialização e navegação
    ============================================================ */
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
 
-  /* ---- Inicializa módulos ---- */
+  // ---- Inicializa módulos ----
   AUTH.init();
   CALENDAR.init();
   GAMES.init();
   MEMBERS.init();
 
-  /* ---- Navegação entre abas ---- */
+  // ---- Carrega dados do banco ----
+  try {
+    games = await DB.get('games', 'order=date.asc');
+  } catch(e) { console.error('[APP] Jogos:', e); }
+
+  try {
+    members = await DB.get('members', 'order=created_at.asc');
+  } catch(e) { console.error('[APP] Membros:', e); }
+
+  // ---- Renderiza estado inicial ----
+  GAMES.updateStats();
+  CALENDAR.render();
+  MEMBERS.renderFromMemory();
+
+  // ---- Navegação entre abas ----
   document.querySelectorAll('.nav-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', async () => {
       const page = btn.dataset.page;
 
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
@@ -23,14 +36,10 @@ document.addEventListener('DOMContentLoaded', () => {
       btn.classList.add('active');
       document.getElementById('page-' + page).classList.add('active');
 
-      // Renderiza conteúdo da aba ao entrar
-      if (page === 'games')   GAMES.renderList();
-      if (page === 'members') MEMBERS.render();
+      if (page === 'games')    await GAMES.renderList();
+      if (page === 'members')  await MEMBERS.render();
+      if (page === 'calendar') CALENDAR.render();
     });
   });
-
-  /* ---- Renderização inicial ---- */
-  GAMES.updateStats();
-  MEMBERS.render();    // atualiza contador de membros nos stats
 
 });
